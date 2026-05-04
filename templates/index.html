@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>StudentHub — Integration System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ══ Sidebar ═══════════════════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M4 8h24M4 16h16M4 24h20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="26" cy="24" r="5" fill="var(--teal)" stroke="none"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">StudentHub</div>
+      <div class="brand-sub">Integration System</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Main</div>
+    <nav>
+      <button class="nav-btn active" data-page="dashboard">
+        <span class="nav-icon">⊞</span>Dashboard
+      </button>
+      <button class="nav-btn" data-page="students">
+        <span class="nav-icon">◎</span>Students
+      </button>
+      <button class="nav-btn" data-page="courses">
+        <span class="nav-icon">▦</span>Courses
+      </button>
+      <button class="nav-btn" data-page="enrollments">
+        <span class="nav-icon">⇌</span>Enrollments
+      </button>
+    </nav>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Records</div>
+    <nav>
+      <button class="nav-btn" data-page="add-student">
+        <span class="nav-icon">+</span>Add Student
+      </button>
+      <button class="nav-btn" data-page="add-course">
+        <span class="nav-icon">+</span>Add Course
+      </button>
+      <button class="nav-btn" data-page="enroll">
+        <span class="nav-icon">+</span>Enroll Student
+      </button>
+    </nav>
+  </div>
+
+  <div class="sidebar-footer">
+    <span class="db-pill">MySQL · 3 Tables · JOINs</span>
+  </div>
+</aside>
+
+<!-- ══ Main ══════════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ── DASHBOARD ──────────────────────────────────────────────────────── -->
+  <section class="page active" id="page-dashboard">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Overview</p>
+        <h1 class="page-title">Dashboard</h1>
+      </div>
+      <button class="pill-btn" onclick="App.go('enroll')">+ Enroll Student</button>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card" style="--c:var(--teal)">
+        <div class="kpi-top"><span class="kpi-label">Total Students</span><span class="kpi-ico">🎓</span></div>
+        <div class="kpi-val" id="k-students">—</div>
+        <div class="kpi-sub" id="k-active-s">— active</div>
+      </div>
+      <div class="kpi-card" style="--c:var(--violet)">
+        <div class="kpi-top"><span class="kpi-label">Courses</span><span class="kpi-ico">📚</span></div>
+        <div class="kpi-val" id="k-courses">—</div>
+        <div class="kpi-sub">Active courses</div>
+      </div>
+      <div class="kpi-card" style="--c:var(--amber)">
+        <div class="kpi-top"><span class="kpi-label">Enrollments</span><span class="kpi-ico">📋</span></div>
+        <div class="kpi-val" id="k-enrollments">—</div>
+        <div class="kpi-sub" id="k-completed">— completed</div>
+      </div>
+      <div class="kpi-card" style="--c:var(--rose)">
+        <div class="kpi-top"><span class="kpi-label">Avg. GPA</span><span class="kpi-ico">📊</span></div>
+        <div class="kpi-val" id="k-gpa">—</div>
+        <div class="kpi-sub">Across all students</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Top Enrolled Courses</h2>
+          <span class="badge-info">JOIN query</span>
+        </div>
+        <div id="top-courses"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Recent Enrollments</h2>
+          <span class="badge-info">3-way JOIN</span>
+        </div>
+        <div id="recent-enrollments"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── STUDENTS ───────────────────────────────────────────────────────── -->
+  <section class="page" id="page-students">
+    <div class="page-head">
+      <div><p class="eyebrow">Directory</p><h1 class="page-title">Students</h1></div>
+      <button class="pill-btn" onclick="App.go('add-student')">+ Add Student</button>
+    </div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/><path d="m14 14 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input id="s-search" type="text" placeholder="Search name, ID, email…" oninput="App.debounce('s-search',App.loadStudents)">
+      </div>
+      <select id="s-status" class="sel" onchange="App.loadStudents()">
+        <option value="">All Status</option>
+        <option>active</option><option>inactive</option><option>graduated</option>
+      </select>
+      <select id="s-dept" class="sel" onchange="App.loadStudents()">
+        <option value="">All Departments</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>Student ID</th><th>Name</th><th>Department</th>
+          <th>GPA</th><th>Enrollments</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="s-tbody"><tr><td colspan="7" class="tbl-loading">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="s-count" class="tbl-count"></div>
+  </section>
+
+  <!-- ── COURSES ────────────────────────────────────────────────────────── -->
+  <section class="page" id="page-courses">
+    <div class="page-head">
+      <div><p class="eyebrow">Catalogue</p><h1 class="page-title">Courses</h1></div>
+      <button class="pill-btn" onclick="App.go('add-course')">+ Add Course</button>
+    </div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/><path d="m14 14 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input id="c-search" type="text" placeholder="Search title, code, instructor…" oninput="App.debounce('c-search',App.loadCourses)">
+      </div>
+      <select id="c-dept" class="sel" onchange="App.loadCourses()">
+        <option value="">All Departments</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>Code</th><th>Title</th><th>Department</th>
+          <th>Credits</th><th>Instructor</th><th>Seats Left</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="c-tbody"><tr><td colspan="8" class="tbl-loading">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="c-count" class="tbl-count"></div>
+  </section>
+
+  <!-- ── ENROLLMENTS ────────────────────────────────────────────────────── -->
+  <section class="page" id="page-enrollments">
+    <div class="page-head">
+      <div><p class="eyebrow">SQL JOIN Results</p><h1 class="page-title">Enrollments</h1></div>
+      <button class="pill-btn" onclick="App.go('enroll')">+ Enroll</button>
+    </div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/><path d="m14 14 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input id="e-search" type="text" placeholder="Search student or course…" oninput="App.debounce('e-search',App.loadEnrollments)">
+      </div>
+      <select id="e-status" class="sel" onchange="App.loadEnrollments()">
+        <option value="">All Status</option>
+        <option>enrolled</option><option>completed</option>
+        <option>dropped</option><option>failed</option>
+      </select>
+      <select id="e-sem" class="sel" onchange="App.loadEnrollments()">
+        <option value="">All Semesters</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>Student</th><th>Student ID</th><th>Course</th>
+          <th>Code</th><th>Credits</th><th>Semester</th>
+          <th>Grade</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="e-tbody"><tr><td colspan="9" class="tbl-loading">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="e-count" class="tbl-count"></div>
+  </section>
+
+  <!-- ── ADD STUDENT ────────────────────────────────────────────────────── -->
+  <section class="page" id="page-add-student">
+    <div class="page-head">
+      <div><p class="eyebrow" id="as-eyebrow">New Record</p><h1 class="page-title" id="as-title">Add Student</h1></div>
+      <button class="ghost-btn" onclick="App.go('students')">← Back</button>
+    </div>
+    <form class="form-card" id="form-student" onsubmit="App.submitStudent(event)">
+      <input type="hidden" id="as-id">
+      <div class="form-grid">
+        <div class="fg"><label>Student ID <span class="req">*</span></label><input id="as-sid" placeholder="STU-2024-001" required></div>
+        <div class="fg"><label>Email <span class="req">*</span></label><input id="as-email" type="email" placeholder="student@uni.edu" required></div>
+        <div class="fg"><label>First Name <span class="req">*</span></label><input id="as-first" placeholder="First name" required></div>
+        <div class="fg"><label>Last Name <span class="req">*</span></label><input id="as-last" placeholder="Last name" required></div>
+        <div class="fg"><label>Phone</label><input id="as-phone" placeholder="+92 300 0000000"></div>
+        <div class="fg"><label>Department</label>
+          <select id="as-dept">
+            <option value="">Select…</option>
+            <option>Computer Science</option><option>Electrical Engineering</option>
+            <option>Mechanical Engineering</option><option>Business Administration</option>
+            <option>Mathematics</option><option>Physics</option>
+            <option>Chemistry</option><option>English Literature</option>
+            <option>Psychology</option><option>Medicine</option>
+          </select>
+        </div>
+        <div class="fg"><label>Enrollment Year</label><input id="as-year" type="number" placeholder="2024" min="2000" max="2099"></div>
+        <div class="fg"><label>GPA</label><input id="as-gpa" type="number" placeholder="3.50" min="0" max="4" step="0.01"></div>
+        <div class="fg"><label>Status</label>
+          <select id="as-status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="graduated">Graduated</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-foot">
+        <button type="button" class="ghost-btn" onclick="document.getElementById('form-student').reset()">Reset</button>
+        <button type="submit" class="pill-btn" id="as-btn">Save Student</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ── ADD COURSE ─────────────────────────────────────────────────────── -->
+  <section class="page" id="page-add-course">
+    <div class="page-head">
+      <div><p class="eyebrow" id="ac-eyebrow">New Record</p><h1 class="page-title" id="ac-title">Add Course</h1></div>
+      <button class="ghost-btn" onclick="App.go('courses')">← Back</button>
+    </div>
+    <form class="form-card" id="form-course" onsubmit="App.submitCourse(event)">
+      <input type="hidden" id="ac-id">
+      <div class="form-grid">
+        <div class="fg"><label>Course Code <span class="req">*</span></label><input id="ac-code" placeholder="CS-301" required></div>
+        <div class="fg"><label>Title <span class="req">*</span></label><input id="ac-title-inp" placeholder="Data Structures & Algorithms" required></div>
+        <div class="fg"><label>Department</label>
+          <select id="ac-dept">
+            <option value="">Select…</option>
+            <option>Computer Science</option><option>Electrical Engineering</option>
+            <option>Mechanical Engineering</option><option>Business Administration</option>
+            <option>Mathematics</option><option>Physics</option>
+          </select>
+        </div>
+        <div class="fg"><label>Credits</label><input id="ac-credits" type="number" placeholder="3" min="1" max="6" value="3"></div>
+        <div class="fg"><label>Instructor</label><input id="ac-instructor" placeholder="Dr. Jane Smith"></div>
+        <div class="fg"><label>Capacity</label><input id="ac-capacity" type="number" placeholder="30" min="1" value="30"></div>
+        <div class="fg"><label>Schedule</label><input id="ac-schedule" placeholder="Mon/Wed 10:00–11:30"></div>
+        <div class="fg"><label>Status</label>
+          <select id="ac-status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-foot">
+        <button type="button" class="ghost-btn" onclick="document.getElementById('form-course').reset()">Reset</button>
+        <button type="submit" class="pill-btn" id="ac-btn">Save Course</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ── ENROLL STUDENT ─────────────────────────────────────────────────── -->
+  <section class="page" id="page-enroll">
+    <div class="page-head">
+      <div><p class="eyebrow" id="en-eyebrow">New Record</p><h1 class="page-title" id="en-title">Enroll Student</h1></div>
+      <button class="ghost-btn" onclick="App.go('enrollments')">← Back</button>
+    </div>
+    <form class="form-card" id="form-enroll" onsubmit="App.submitEnrollment(event)">
+      <input type="hidden" id="en-id">
+      <div class="form-grid">
+        <div class="fg"><label>Student <span class="req">*</span></label>
+          <select id="en-student" required><option value="">Select student…</option></select>
+        </div>
+        <div class="fg"><label>Course <span class="req">*</span></label>
+          <select id="en-course" required><option value="">Select course…</option></select>
+        </div>
+        <div class="fg"><label>Semester</label>
+          <input id="en-semester" placeholder="Fall 2024" value="Fall 2024">
+        </div>
+        <div class="fg"><label>Status</label>
+          <select id="en-status">
+            <option value="enrolled">Enrolled</option>
+            <option value="completed">Completed</option>
+            <option value="dropped">Dropped</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
+        <div class="fg"><label>Grade</label>
+          <select id="en-grade">
+            <option value="">—</option>
+            <option>A+</option><option>A</option><option>A-</option>
+            <option>B+</option><option>B</option><option>B-</option>
+            <option>C+</option><option>C</option><option>C-</option>
+            <option>D</option><option>F</option>
+          </select>
+        </div>
+        <div class="fg"><label>Grade Points</label>
+          <input id="en-gp" type="number" placeholder="4.00" min="0" max="4" step="0.01">
+        </div>
+      </div>
+      <div class="form-foot">
+        <button type="button" class="ghost-btn" onclick="document.getElementById('form-enroll').reset()">Reset</button>
+        <button type="submit" class="pill-btn" id="en-btn">Save Enrollment</button>
+      </div>
+    </form>
+  </section>
+
+</main>
+
+<!-- ══ Toast ═════════════════════════════════════════════════════════════ -->
+<div id="toast" class="toast"></div>
+
+<!-- ══ Delete Modal ══════════════════════════════════════════════════════ -->
+<div id="overlay" class="overlay" onclick="App.closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-icon">⚠️</div>
+    <h3>Confirm Delete</h3>
+    <p id="modal-msg">This action cannot be undone.</p>
+    <div class="modal-btns">
+      <button class="ghost-btn" onclick="App.closeModal()">Cancel</button>
+      <button class="danger-btn" id="confirm-del">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Detail Drawer ══════════════════════════════════════════════════════ -->
+<div id="drawer-overlay" class="overlay" onclick="App.closeDrawer()">
+  <div class="drawer" onclick="event.stopPropagation()">
+    <div class="drawer-head">
+      <h3 id="drawer-title">Details</h3>
+      <button class="close-btn" onclick="App.closeDrawer()">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
